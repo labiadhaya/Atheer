@@ -1,0 +1,18 @@
+.print-showcase {
+  width: min(100%, 435px);
+  height: auto;
+  overflow: visible;
+  filter: drop-shadow(0 20px 22px rgba(0, 30, 39, 0.22));
+  animation: hero-print-float 5s ease-in-out infinite;
+}
+
+@keyframes hero-print-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+
+  50% {
+    transform: translateY(-9px);
+  }
+}

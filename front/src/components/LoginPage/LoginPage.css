@@ -1,0 +1,11 @@
+.login-page .auth-forgot-link {
+  justify-self: end;
+  margin-top: -6px;
+  color: #078da8;
+  font-size: 13px;
+  text-decoration: none;
+}
+
+.login-page .auth-forgot-link:hover {
+  color: #e82478;
+}
