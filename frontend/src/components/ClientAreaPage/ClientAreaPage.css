@@ -1,0 +1,26 @@
+.client-area-page .client-area-actions {
+  display: grid;
+  gap: 10px;
+}
+
+.client-area-page .client-area-actions a {
+  min-height: 48px;
+  padding: 0 15px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border: 1px solid #dce8ea;
+  border-radius: 9px;
+  color: #087c94;
+  background: #f7fbfc;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: border-color 150ms ease, background 150ms ease, transform 150ms ease;
+}
+
+.client-area-page .client-area-actions a:hover {
+  transform: translateY(-1px);
+  border-color: #9bd6e1;
+  background: #eaf8fa;
+}
