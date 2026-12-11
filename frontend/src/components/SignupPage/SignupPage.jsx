@@ -27,6 +27,7 @@ function SignupPage() {
   const [submitted, setSubmitted] = useState(false)
   const [serverError, setServerError] = useState('')
   const [loading, setLoading] = useState(false)
+  const [success, setSuccess] = useState(false)
 
   function getFieldError(field, value, values) {
     if (field === 'firstName' || field === 'lastName') {
@@ -142,9 +143,11 @@ function SignupPage() {
         email: values.email.trim(),
         telephone: normalizeTunisianPhone(values.phone),
       })
-      window.location.assign('/espace-client')
+      // Le compte est créé mais le client n'est pas connecté : il doit passer par la page de connexion
+      setSuccess(true)
     } catch (err) {
       setServerError(err.message)
+    } finally {
       setLoading(false)
     }
   }
@@ -172,138 +175,150 @@ function SignupPage() {
       switchLabel="Se connecter"
       switchHref="/login"
     >
-      <form className="auth-form" onSubmit={handleSubmit} noValidate>
-        <div className="auth-name-row">
-          <label>
-            <span className="auth-field-title">Prénom</span>
-            <input
-              id="firstName"
-              name="firstName"
-              type="text"
-              autoComplete="given-name"
-              placeholder="Votre prénom"
-              minLength={2}
-              required
-              aria-invalid={Boolean(firstNameError)}
-              aria-describedby={firstNameError ? 'firstName-error' : undefined}
-              onChange={handleFieldChange('firstName')}
-              onBlur={handleFieldBlur('firstName')}
-            />
-            {firstNameError && <span className="auth-field-error" id="firstName-error" role="alert">{firstNameError}</span>}
-          </label>
-          <label>
-            <span className="auth-field-title">Nom</span>
-            <input
-              id="lastName"
-              name="lastName"
-              type="text"
-              autoComplete="family-name"
-              placeholder="Votre nom"
-              minLength={2}
-              required
-              aria-invalid={Boolean(lastNameError)}
-              aria-describedby={lastNameError ? 'lastName-error' : undefined}
-              onChange={handleFieldChange('lastName')}
-              onBlur={handleFieldBlur('lastName')}
-            />
-            {lastNameError && <span className="auth-field-error" id="lastName-error" role="alert">{lastNameError}</span>}
-          </label>
+      {success && (
+        <div className="auth-notice auth-notice--success" role="status">
+          <p>
+            Votre compte a été créé. Connectez-vous avec votre identifiant et votre
+            mot de passe : un code de vérification sera envoyé à votre adresse e-mail.
+          </p>
+          <a href="/login">Aller à la connexion</a>
         </div>
-        <label>
-          <span className="auth-field-title">Identifiant</span>
-          <input
-            id="login"
-            name="login"
-            type="text"
-            autoComplete="username"
-            autoCapitalize="none"
-            spellCheck={false}
-            maxLength={30}
-            placeholder="Choisissez un identifiant"
-            required
-            aria-invalid={Boolean(loginError)}
-            aria-describedby={loginError ? 'login-error' : undefined}
-            onChange={handleFieldChange('login')}
-            onBlur={handleFieldBlur('login')}
+      )}
+
+      {!success && (
+        <form className="auth-form" onSubmit={handleSubmit} noValidate>
+          <div className="auth-name-row">
+            <label>
+              <span className="auth-field-title">Prénom</span>
+              <input
+                id="firstName"
+                name="firstName"
+                type="text"
+                autoComplete="given-name"
+                placeholder="Votre prénom"
+                minLength={2}
+                required
+                aria-invalid={Boolean(firstNameError)}
+                aria-describedby={firstNameError ? 'firstName-error' : undefined}
+                onChange={handleFieldChange('firstName')}
+                onBlur={handleFieldBlur('firstName')}
+              />
+              {firstNameError && <span className="auth-field-error" id="firstName-error" role="alert">{firstNameError}</span>}
+            </label>
+            <label>
+              <span className="auth-field-title">Nom</span>
+              <input
+                id="lastName"
+                name="lastName"
+                type="text"
+                autoComplete="family-name"
+                placeholder="Votre nom"
+                minLength={2}
+                required
+                aria-invalid={Boolean(lastNameError)}
+                aria-describedby={lastNameError ? 'lastName-error' : undefined}
+                onChange={handleFieldChange('lastName')}
+                onBlur={handleFieldBlur('lastName')}
+              />
+              {lastNameError && <span className="auth-field-error" id="lastName-error" role="alert">{lastNameError}</span>}
+            </label>
+          </div>
+          <label>
+            <span className="auth-field-title">Identifiant</span>
+            <input
+              id="login"
+              name="login"
+              type="text"
+              autoComplete="username"
+              autoCapitalize="none"
+              spellCheck={false}
+              maxLength={30}
+              placeholder="Choisissez un identifiant"
+              required
+              aria-invalid={Boolean(loginError)}
+              aria-describedby={loginError ? 'login-error' : undefined}
+              onChange={handleFieldChange('login')}
+              onBlur={handleFieldBlur('login')}
+            />
+            {loginError && <span className="auth-field-error" id="login-error" role="alert">{loginError}</span>}
+          </label>
+          <label>
+            <span className="auth-field-title">Type de compte</span>
+            <select
+              id="clientType"
+              name="clientType"
+              defaultValue=""
+              required
+              aria-invalid={Boolean(clientTypeError)}
+              aria-describedby={clientTypeError ? 'clientType-error' : undefined}
+              onChange={handleFieldChange('clientType')}
+              onBlur={handleFieldBlur('clientType')}
+            >
+              <option value="" disabled>Choisissez votre profil</option>
+              {CLIENT_TYPES.map((type) => (
+                <option key={type.value} value={type.value}>{type.label}</option>
+              ))}
+            </select>
+            {clientTypeError && <span className="auth-field-error" id="clientType-error" role="alert">{clientTypeError}</span>}
+          </label>
+          <label>
+            <span className="auth-field-title">Adresse e-mail</span>
+            <input
+              id="email"
+              name="email"
+              type="email"
+              autoComplete="email"
+              placeholder="nom@exemple.com"
+              required
+              aria-invalid={Boolean(emailError)}
+              aria-describedby={emailError ? 'email-error' : undefined}
+              onChange={handleFieldChange('email')}
+              onBlur={handleFieldBlur('email')}
+            />
+            {emailError && <span className="auth-field-error" id="email-error" role="alert">{emailError}</span>}
+          </label>
+          <label>
+            <span className="auth-field-title">Numéro de téléphone</span>
+            <input
+              id="phone"
+              name="phone"
+              type="tel"
+              autoComplete="tel-national"
+              inputMode="numeric"
+              maxLength={10}
+              placeholder="Votre numéro"
+              required
+              aria-invalid={Boolean(phoneError)}
+              aria-describedby={phoneError ? 'phone-error' : undefined}
+              onChange={handleFieldChange('phone')}
+              onBlur={handleFieldBlur('phone')}
+            />
+            {phoneError && <span className="auth-field-error" id="phone-error" role="alert">{phoneError}</span>}
+          </label>
+          <PasswordField
+            name="password"
+            label="Mot de passe"
+            autoComplete="new-password"
+            placeholder="Choisissez un mot de passe"
+            error={passwordError}
+            onChange={handleFieldChange('password')}
+            onBlur={handleFieldBlur('password')}
           />
-          {loginError && <span className="auth-field-error" id="login-error" role="alert">{loginError}</span>}
-        </label>
-        <label>
-          <span className="auth-field-title">Type de compte</span>
-          <select
-            id="clientType"
-            name="clientType"
-            defaultValue=""
-            required
-            aria-invalid={Boolean(clientTypeError)}
-            aria-describedby={clientTypeError ? 'clientType-error' : undefined}
-            onChange={handleFieldChange('clientType')}
-            onBlur={handleFieldBlur('clientType')}
-          >
-            <option value="" disabled>Choisissez votre profil</option>
-            {CLIENT_TYPES.map((type) => (
-              <option key={type.value} value={type.value}>{type.label}</option>
-            ))}
-          </select>
-          {clientTypeError && <span className="auth-field-error" id="clientType-error" role="alert">{clientTypeError}</span>}
-        </label>
-        <label>
-          <span className="auth-field-title">Adresse e-mail</span>
-          <input
-            id="email"
-            name="email"
-            type="email"
-            autoComplete="email"
-            placeholder="nom@exemple.com"
-            required
-            aria-invalid={Boolean(emailError)}
-            aria-describedby={emailError ? 'email-error' : undefined}
-            onChange={handleFieldChange('email')}
-            onBlur={handleFieldBlur('email')}
+          <PasswordField
+            name="confirmPassword"
+            label="Confirmer le mot de passe"
+            autoComplete="new-password"
+            placeholder="Répétez votre mot de passe"
+            error={confirmPasswordError}
+            onChange={handleFieldChange('confirmPassword')}
+            onBlur={handleFieldBlur('confirmPassword')}
           />
-          {emailError && <span className="auth-field-error" id="email-error" role="alert">{emailError}</span>}
-        </label>
-        <label>
-          <span className="auth-field-title">Numéro de téléphone</span>
-          <input
-            id="phone"
-            name="phone"
-            type="tel"
-            autoComplete="tel-national"
-            inputMode="numeric"
-            maxLength={10}
-            placeholder="Votre numéro"
-            required
-            aria-invalid={Boolean(phoneError)}
-            aria-describedby={phoneError ? 'phone-error' : undefined}
-            onChange={handleFieldChange('phone')}
-            onBlur={handleFieldBlur('phone')}
-          />
-          {phoneError && <span className="auth-field-error" id="phone-error" role="alert">{phoneError}</span>}
-        </label>
-        <PasswordField
-          name="password"
-          label="Mot de passe"
-          autoComplete="new-password"
-          placeholder="Choisissez un mot de passe"
-          error={passwordError}
-          onChange={handleFieldChange('password')}
-          onBlur={handleFieldBlur('password')}
-        />
-        <PasswordField
-          name="confirmPassword"
-          label="Confirmer le mot de passe"
-          autoComplete="new-password"
-          placeholder="Répétez votre mot de passe"
-          error={confirmPasswordError}
-          onChange={handleFieldChange('confirmPassword')}
-          onBlur={handleFieldBlur('confirmPassword')}
-        />
-        {serverError && <p className="auth-field-error" role="alert">{serverError}</p>}
-        <button className="auth-submit" type="submit" disabled={loading}>
-          {loading ? 'Création…' : 'Créer mon compte'}
-        </button>
-      </form>
+          {serverError && <p className="auth-field-error" role="alert">{serverError}</p>}
+          <button className="auth-submit" type="submit" disabled={loading}>
+            {loading ? 'Création…' : 'Créer mon compte'}
+          </button>
+        </form>
+      )}
     </AuthLayout>
   )
 }

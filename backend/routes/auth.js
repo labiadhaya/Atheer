@@ -8,14 +8,25 @@ const { authenticate } = require("../middleware/auth");
 const TYPES_CLIENT = ["lycee", "college", "ecole_primaire", "association",
                       "administration", "auto_ecole", "garderie", "citoyen"];
 
-const limiter = rateLimit({
+// Limite pour l'inscription
+const registerLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 20,
   message: { message: "Trop de tentatives, réessayez dans quelques minutes." },
 });
 
+// Limite pour la connexion (client et gérant)
+const loginLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  message: { message: "Trop de tentatives, réessayez dans quelques minutes." },
+});
+
+// Le gérant a une session courte (1 h), les clients 7 jours
 const signToken = (user) =>
-  jwt.sign({ id: user._id, role: user.role }, process.env.JWT_SECRET, { expiresIn: "7d" });
+  jwt.sign({ id: user._id, role: user.role }, process.env.JWT_SECRET, {
+    expiresIn: user.role === "gerant" ? "1h" : "7d",
+  });
 
 const publicUser = (u) => ({
   id: u._id, login: u.login, nom: u.nom, role: u.role,
@@ -23,9 +34,10 @@ const publicUser = (u) => ({
 });
 
 // POST /api/auth/register  (visiteur -> client)
-router.post("/register", limiter, async (req, res) => {
+router.post("/register", registerLimiter, async (req, res) => {
   try {
-    const { login, password, nom, clientType, secteur, telephone, email, adresse, ville } = req.body;
+    const body = req.body || {};
+    const { login, password, nom, clientType, secteur, telephone, email, adresse, ville } = body;
 
     const loginNorm = String(login || "").trim().toLowerCase();
     if (!/^[a-z0-9._-]{3,30}$/.test(loginNorm)) {
@@ -81,16 +93,27 @@ router.post("/register", limiter, async (req, res) => {
   }
 });
 
-// POST /api/auth/login  (client : login + mot de passe)
-router.post("/login", limiter, async (req, res) => {
+// POST /api/auth/login  (client : login ; gérant : email)
+router.post("/login", loginLimiter, async (req, res) => {
   try {
-    const loginNorm = String(req.body.login || "").trim().toLowerCase();
-    const password = String(req.body.password || "");
+    const body = req.body || {};
+    // "identifiant" est le nouveau champ ; "login" reste accepté pour ne rien casser
+    const identifiant = String(body.identifiant ?? body.login ?? "").trim().toLowerCase();
+    const password = String(body.password || "");
+    if (!identifiant || !password) {
+      return res.status(400).json({ message: "Identifiant et mot de passe requis." });
+    }
 
-    const user = await User.findOne({ login: loginNorm, role: "client", actif: true });
-    const ok = user ? await bcrypt.compare(password, user.passwordHash).catch(() => false) : false;
+    const parEmail = identifiant.includes("@");
+    const user = await User.findOne(
+      parEmail ? { "contact.email": identifiant, actif: true } : { login: identifiant, actif: true }
+    );
 
-    // Même message dans les deux cas : on ne révèle pas si le login existe
+    // Le gérant ne peut se connecter qu'avec son email (son login est facile à deviner)
+    const autorise = user && !(user.role === "gerant" && !parEmail);
+    const ok = autorise ? await bcrypt.compare(password, user.passwordHash).catch(() => false) : false;
+
+    // Même message dans tous les cas d'échec
     if (!ok) return res.status(401).json({ message: "Identifiants incorrects." });
 
     user.derniereConnexion = new Date();
@@ -105,9 +128,14 @@ router.post("/login", limiter, async (req, res) => {
 
 // GET /api/auth/me  (protégée : utile pour tester le token)
 router.get("/me", authenticate, async (req, res) => {
-  const user = await User.findById(req.user.id);
-  if (!user || !user.actif) return res.status(401).json({ message: "Compte introuvable." });
-  res.json(publicUser(user));
+  try {
+    const user = await User.findById(req.user.id);
+    if (!user || !user.actif) return res.status(401).json({ message: "Compte introuvable." });
+    res.json(publicUser(user));
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: "Erreur serveur." });
+  }
 });
 
 module.exports = router;
