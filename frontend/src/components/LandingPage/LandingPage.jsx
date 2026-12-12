@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import BrandMark from '../BrandMark/BrandMark.jsx'
 import PrintShowcase from '../PrintShowcase/PrintShowcase.jsx'
 import ServiceIcon from '../ServiceIcon/ServiceIcon.jsx'
@@ -130,6 +130,11 @@ function LandingPage() {
   const [menuOpen, setMenuOpen] = useState(false)
   const [serviceCards, setServiceCards] = useState(fallbackServices)
 
+  // Slider des services
+  const trackRef = useRef(null)
+  const [canPrev, setCanPrev] = useState(false)
+  const [canNext, setCanNext] = useState(false)
+
   useEffect(() => {
     Promise.all([getCategories(), getServices()])
       .then(([categories, services]) => {
@@ -139,9 +144,35 @@ function LandingPage() {
       .catch(() => {}) // en cas d'erreur, on garde la liste par défaut
   }, [])
 
+  // Met à jour l'état des flèches selon la position du défilement
+  const updateArrows = useCallback(() => {
+    const track = trackRef.current
+    if (!track) return
+    setCanPrev(track.scrollLeft > 4)
+    setCanNext(track.scrollLeft + track.clientWidth < track.scrollWidth - 4)
+  }, [])
+
+  useEffect(() => {
+    updateArrows()
+    window.addEventListener('resize', updateArrows)
+    return () => window.removeEventListener('resize', updateArrows)
+  }, [serviceCards, updateArrows])
+
+  // Fait défiler d'une carte vers la gauche (-1) ou la droite (1)
+  function slide(direction) {
+    const track = trackRef.current
+    if (!track) return
+    const card = track.querySelector('.service-card')
+    if (!card) return
+    const gap = parseFloat(getComputedStyle(track).columnGap) || 24
+    track.scrollBy({ left: direction * (card.offsetWidth + gap), behavior: 'smooth' })
+  }
+
   function closeMenu() {
     setMenuOpen(false)
   }
+
+  const showArrows = canPrev || canNext
 
   return (
     <div className="landing-page">
@@ -194,24 +225,59 @@ function LandingPage() {
             <h2>Nos <span>services</span></h2>
             <p>Une solution adaptée à chaque document, support ou projet créatif.</p>
           </div>
-          <div className="service-grid">
-            {serviceCards.map((service) => (
-              <article className="service-card" key={service.number}>
-                <div className="service-card-heading">
-                  <span className={`service-icon service-icon-${service.kind}`}>
-                    <ServiceIcon kind={service.kind} />
-                  </span>
-                  <span className="service-number">{service.number}</span>
-                </div>
-                <h3>{service.title}</h3>
-                <ul>
-                  {service.items.map((item) => <li key={item}>{item}</li>)}
-                </ul>
-                <a className="service-link" href="#contact">
-                  Demander un devis <span aria-hidden="true">→</span>
-                </a>
-              </article>
-            ))}
+          <div className="service-slider">
+            {showArrows && (
+              <button
+                type="button"
+                className="slider-arrow slider-arrow--prev"
+                onClick={() => slide(-1)}
+                disabled={!canPrev}
+                aria-label="Services précédents"
+              >
+                <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+                  <path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </button>
+            )}
+            <div
+              className="service-grid service-track"
+              ref={trackRef}
+              onScroll={updateArrows}
+              tabIndex={0}
+              role="region"
+              aria-label="Liste des services"
+            >
+              {serviceCards.map((service) => (
+                <article className="service-card" key={service.number}>
+                  <div className="service-card-heading">
+                    <span className={`service-icon service-icon-${service.kind}`}>
+                      <ServiceIcon kind={service.kind} />
+                    </span>
+                    <span className="service-number">{service.number}</span>
+                  </div>
+                  <h3>{service.title}</h3>
+                  <ul>
+                    {service.items.map((item) => <li key={item}>{item}</li>)}
+                  </ul>
+                  <a className="service-link" href="#contact">
+                    Demander un devis <span aria-hidden="true">→</span>
+                  </a>
+                </article>
+              ))}
+            </div>
+            {showArrows && (
+              <button
+                type="button"
+                className="slider-arrow slider-arrow--next"
+                onClick={() => slide(1)}
+                disabled={!canNext}
+                aria-label="Services suivants"
+              >
+                <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+                  <path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </button>
+            )}
           </div>
         </section>
 

@@ -1,8 +1,8 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import AuthLayout from '../AuthLayout/AuthLayout.jsx'
 import PasswordField from '../PasswordField/PasswordField.jsx'
 import { getPasswordError, isValidEmail, normalizeTunisianPhone } from '../../utils/authValidation.js'
-import { register } from '../../utils/api.js'
+import { register, verifyOtp, resendOtp } from '../../utils/api.js'
 import './SignupPage.css'
 
 const CLIENT_TYPES = [
@@ -28,6 +28,20 @@ function SignupPage() {
   const [serverError, setServerError] = useState('')
   const [loading, setLoading] = useState(false)
   const [success, setSuccess] = useState(false)
+
+  // Étape de vérification du code
+  const [pending, setPending] = useState(null) // { login, email } une fois le compte créé
+  const [code, setCode] = useState('')
+  const [otpError, setOtpError] = useState('')
+  const [otpInfo, setOtpInfo] = useState('')
+  const [otpLoading, setOtpLoading] = useState(false)
+  const [cooldown, setCooldown] = useState(0)
+
+  useEffect(() => {
+    if (cooldown <= 0) return
+    const timer = setTimeout(() => setCooldown((c) => c - 1), 1000)
+    return () => clearTimeout(timer)
+  }, [cooldown])
 
   function getFieldError(field, value, values) {
     if (field === 'firstName' || field === 'lastName') {
@@ -135,7 +149,7 @@ function SignupPage() {
 
     setLoading(true)
     try {
-      await register({
+      const result = await register({
         login: values.login.trim().toLowerCase(),
         password: values.password,
         nom: `${values.firstName.trim()} ${values.lastName.trim()}`,
@@ -143,12 +157,49 @@ function SignupPage() {
         email: values.email.trim(),
         telephone: normalizeTunisianPhone(values.phone),
       })
-      // Le compte est créé mais le client n'est pas connecté : il doit passer par la page de connexion
-      setSuccess(true)
+      // Le compte est créé : on passe à l'étape du code reçu par e-mail
+      setPending({ login: values.login.trim().toLowerCase(), email: values.email.trim() })
+      if (result && result.emailSent === false) {
+        setOtpError("L'e-mail n'a pas pu être envoyé. Appuyez sur « Renvoyer le code ».")
+        setCooldown(0)
+      } else {
+        setCooldown(60)
+      }
     } catch (err) {
       setServerError(err.message)
     } finally {
       setLoading(false)
+    }
+  }
+
+  async function handleVerify(event) {
+    event.preventDefault()
+    setOtpError('')
+    setOtpInfo('')
+    if (!/^\d{6}$/.test(code)) {
+      setOtpError('Saisissez le code à 6 chiffres.')
+      return
+    }
+    setOtpLoading(true)
+    try {
+      await verifyOtp({ login: pending.login, code })
+      setSuccess(true)
+    } catch (err) {
+      setOtpError(err.message)
+    } finally {
+      setOtpLoading(false)
+    }
+  }
+
+  async function handleResend() {
+    setOtpError('')
+    setOtpInfo('')
+    try {
+      await resendOtp({ login: pending.login })
+      setOtpInfo('Un nouveau code a été envoyé.')
+      setCooldown(60)
+    } catch (err) {
+      setOtpError(err.message)
     }
   }
 
@@ -177,15 +228,48 @@ function SignupPage() {
     >
       {success && (
         <div className="auth-notice auth-notice--success" role="status">
-          <p>
-            Votre compte a été créé. Connectez-vous avec votre identifiant et votre
-            mot de passe : un code de vérification sera envoyé à votre adresse e-mail.
-          </p>
+          <p>Votre adresse e-mail est vérifiée. Vous pouvez maintenant vous connecter.</p>
           <a href="/login">Aller à la connexion</a>
         </div>
       )}
 
-      {!success && (
+      {!success && pending && (
+        <form className="auth-form" onSubmit={handleVerify} noValidate>
+          <p>
+            Nous avons envoyé un code à 6 chiffres à <strong>{pending.email}</strong>.
+            Il est valable 10 minutes.
+          </p>
+          <label>
+            <span className="auth-field-title">Code de vérification</span>
+            <input
+              className="otp-input"
+              type="text"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              maxLength={6}
+              placeholder="000000"
+              value={code}
+              onChange={(e) => { setCode(e.target.value.replace(/\D/g, '')); setOtpError('') }}
+              aria-invalid={Boolean(otpError)}
+            />
+          </label>
+          {otpError && <p className="auth-field-error" role="alert">{otpError}</p>}
+          {otpInfo && <p role="status">{otpInfo}</p>}
+          <button className="auth-submit" type="submit" disabled={otpLoading}>
+            {otpLoading ? 'Vérification…' : 'Vérifier'}
+          </button>
+          <button
+            type="button"
+            className="otp-resend"
+            onClick={handleResend}
+            disabled={cooldown > 0}
+          >
+            {cooldown > 0 ? `Renvoyer le code (${cooldown} s)` : 'Renvoyer le code'}
+          </button>
+        </form>
+      )}
+
+      {!success && !pending && (
         <form className="auth-form" onSubmit={handleSubmit} noValidate>
           <div className="auth-name-row">
             <label>

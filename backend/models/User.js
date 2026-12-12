@@ -20,6 +20,8 @@ const userSchema = new Schema(
       ville: String,
     },
     actif: { type: Boolean, default: true },
+    // false tant que le client n'a pas confirmé son e-mail (le défaut true garde les anciens comptes valides)
+    emailVerifie: { type: Boolean, default: true },
     derniereConnexion: Date,
   },
   { collection: "users", versionKey: false, timestamps: true }
