@@ -134,9 +134,9 @@ function LandingPage() {
     Promise.all([getCategories(), getServices()])
       .then(([categories, services]) => {
         const cards = buildServiceCards(categories, services)
-        if (cards.length > 0) setServiceCards(cards)
+        setServiceCards(cards)
       })
-      .catch(() => {}) // en cas d'erreur, on garde la liste par défaut
+      .catch(() => {}) // en cas d'erreur réseau, on garde la liste par défaut
   }, [])
 
   function closeMenu() {

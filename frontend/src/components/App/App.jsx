@@ -1,20 +1,49 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import LandingPage from '../LandingPage/LandingPage.jsx'
 import ClientAreaPage from '../ClientAreaPage/ClientAreaPage.jsx'
 import LoginPage from '../LoginPage/LoginPage.jsx'
+import AdminLoginPage from '../AdminLoginPage/AdminLoginPage.jsx'
+import AdminAreaPage from '../AdminAreaPage/AdminAreaPage.jsx'
 import SignupPage from '../SignupPage/SignupPage.jsx'
-import { getToken } from '../../utils/api.js'
+import { getAdminStatus, getToken, logout } from '../../utils/api.js'
 import './App.css'
 
 // Espace réservé : sans token, on renvoie vers la page de connexion
-function PrivateRoute({ children }) {
+function PrivateRoute({ children, redirectTo = '/login' }) {
   const token = getToken()
 
   useEffect(() => {
-    if (!token) window.location.replace('/login')
-  }, [token])
+    if (!token) window.location.replace(redirectTo)
+  }, [token, redirectTo])
 
   return token ? children : null
+}
+
+// Route administrateur : vérifie côté serveur que le token appartient bien à un gérant
+function AdminRoute({ children }) {
+  const token = getToken()
+  const [authorized, setAuthorized] = useState(false)
+
+  useEffect(() => {
+    if (!token) {
+      window.location.replace('/admin/login')
+      return
+    }
+    let active = true
+    getAdminStatus()
+      .then(() => {
+        if (active) setAuthorized(true)
+      })
+      .catch(() => {
+        logout()
+        window.location.replace('/admin/login')
+      })
+    return () => {
+      active = false
+    }
+  }, [token])
+
+  return authorized ? children : null
 }
 
 function App() {
@@ -23,6 +52,14 @@ function App() {
 
   if (path === '/login' || window.location.hash === '#connexion') {
     page = <LoginPage />
+  } else if (path === '/admin/login') {
+    page = <AdminLoginPage />
+  } else if (path === '/admin') {
+    page = (
+      <AdminRoute>
+        <AdminAreaPage />
+      </AdminRoute>
+    )
   } else if (path === '/signup' || window.location.hash === '#inscription') {
     page = <SignupPage />
   } else if (path === '/espace-client') {

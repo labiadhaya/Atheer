@@ -55,8 +55,8 @@ function LoginPage() {
 
     setLoading(true)
     try {
-      await login(loginValue, password)
-      window.location.assign('/espace-client')
+      const user = await login(loginValue, password)
+      window.location.assign(user.role === 'gerant' ? '/admin' : '/espace-client')
     } catch (err) {
       setServerError(err.message)
       setLoading(false)
@@ -71,14 +71,14 @@ function LoginPage() {
       className="login-page"
       kicker="HEUREUX DE VOUS REVOIR"
       title="Connexion"
-      intro="Connectez-vous pour retrouver votre espace Atheer."
+      intro="Connectez-vous avec votre identifiant ou votre adresse e-mail."
       switchPrompt="Pas encore de compte ?"
       switchLabel="Créer un compte"
       switchHref="/signup"
     >
       <form className="auth-form" onSubmit={handleSubmit} noValidate>
         <label>
-          <span className="auth-field-title">Identifiant</span>
+          <span className="auth-field-title">Identifiant ou e-mail</span>
           <input
             id="login"
             name="login"
@@ -86,7 +86,7 @@ function LoginPage() {
             autoComplete="username"
             autoCapitalize="none"
             spellCheck={false}
-            placeholder="Votre identifiant"
+            placeholder="Votre identifiant ou e-mail"
             required
             aria-invalid={Boolean(loginError)}
             aria-describedby={loginError ? 'login-error' : undefined}
