@@ -276,15 +276,83 @@
   line-height: 1.6;
 }
 
-.landing-page .service-grid {
+/* ---------- Slider des services ---------- */
+.landing-page .service-slider {
+  position: relative;
   max-width: 1120px;
   margin: 0 auto;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+/* La grille des services est une piste qui défile horizontalement */
+.landing-page .service-grid {
+  display: flex;
+  align-items: stretch;
   gap: 20px;
+  /* marge intérieure : laisse de la place à l'ombre et au léger soulèvement des cartes */
+  padding: 12px 6px 34px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-padding: 0 6px;
+  scrollbar-width: none; /* Firefox */
+  -ms-overflow-style: none;
+}
+
+.landing-page .service-grid::-webkit-scrollbar {
+  display: none; /* Chrome, Safari */
+}
+
+.landing-page .service-grid:focus-visible {
+  outline: 2px solid #078ca6;
+  outline-offset: 2px;
+}
+
+/* Flèches */
+.landing-page .slider-arrow {
+  position: absolute;
+  top: calc(50% - 11px);
+  z-index: 2;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  transform: translateY(-50%);
+  border: 1px solid #d7e6ea;
+  border-radius: 50%;
+  color: #078ca6;
+  background: #fff;
+  box-shadow: 0 6px 18px rgba(7, 141, 168, 0.18);
+  cursor: pointer;
+  transition: background 160ms ease, color 160ms ease, border-color 160ms ease, opacity 160ms ease;
+}
+
+.landing-page .slider-arrow--prev {
+  left: 8px;
+}
+
+.landing-page .slider-arrow--next {
+  right: 8px;
+}
+
+.landing-page .slider-arrow:hover:not(:disabled) {
+  border-color: #ed287b;
+  color: #fff;
+  background: #ed287b;
+}
+
+.landing-page .slider-arrow:focus-visible {
+  outline: 2px solid #ed287b;
+  outline-offset: 2px;
+}
+
+.landing-page .slider-arrow:disabled {
+  opacity: 0.35;
+  cursor: default;
 }
 
 .landing-page .service-card {
+  /* 3 cartes visibles sur grand écran (2 écarts de 20px) */
+  flex: 0 0 calc((100% - 40px) / 3);
   min-width: 0;
   min-height: 100%;
   padding: 24px;
@@ -294,6 +362,7 @@
   border-radius: 18px;
   background: #fff;
   box-shadow: 0 8px 25px rgba(13, 69, 82, 0.06);
+  scroll-snap-align: start;
   transition: transform 220ms ease, box-shadow 220ms ease, border-color 220ms ease;
 }
 
@@ -795,19 +864,17 @@
 }
 
 @media (max-width: 960px) and (min-width: 761px) {
-  .landing-page .service-grid,
+  /* 2 cartes de services visibles sur tablette (1 écart de 20px) */
+  .landing-page .service-card {
+    flex-basis: calc((100% - 20px) / 2);
+  }
+
   .landing-page .feature-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .landing-page .feature-card:last-child {
     width: calc(50% - 9px);
-    grid-column: 1 / -1;
-    justify-self: center;
-  }
-
-  .landing-page .service-card:last-child {
-    width: calc(50% - 10px);
     grid-column: 1 / -1;
     justify-self: center;
   }
@@ -926,14 +993,24 @@
     font-size: 12px;
   }
 
-  .landing-page .service-grid,
   .landing-page .feature-grid {
     grid-template-columns: 1fr;
     gap: 18px;
   }
 
+  /* 1 carte de service visible sur mobile */
+  .landing-page .service-grid {
+    gap: 18px;
+  }
+
   .landing-page .service-card {
+    flex-basis: 100%;
     padding: 21px;
+  }
+
+  .landing-page .slider-arrow {
+    width: 38px;
+    height: 38px;
   }
 
   .landing-page .features-section {
@@ -1067,4 +1144,3 @@
     border-radius: 53% 47% 52% 48% / 43% 52% 48% 57%;
   }
 }
-

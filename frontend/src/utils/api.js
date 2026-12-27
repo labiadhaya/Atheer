@@ -24,6 +24,7 @@ async function api(path, { method = "GET", body } = {}) {
   if (!res.ok) {
     const error = new Error(data.message || "Une erreur est survenue.");
     error.status = res.status;
+    error.data = data; // permet de lire needsVerification, login, etc.
     throw error;
   }
   return data;
@@ -52,11 +53,23 @@ export async function adminLogin(email, password) {
 }
 
 export async function register(payload) {
-  // payload: { login, password, nom, clientType, email?, telephone?, ... }
-  const data = await api("/auth/register", { method: "POST", body: payload });
-  localStorage.setItem(TOKEN_KEY, data.token);
-  return data.user;
+  // payload: { login, password, nom, clientType, email, telephone, ... }
+  // Le compte est créé mais pas connecté : pas de token tant que l'e-mail n'est pas vérifié.
+  // Retourne { message, needsVerification, login, emailSent }
+  return api("/auth/register", { method: "POST", body: payload });
 }
+
+export const verifyOtp = ({ login, code }) =>
+  api("/auth/verify-otp", { method: "POST", body: { login, code } });
+
+export const resendOtp = ({ login }) =>
+  api("/auth/resend-otp", { method: "POST", body: { login } });
+
+export const forgotPassword = ({ email }) =>
+  api("/auth/forgot-password", { method: "POST", body: { email } });
+
+export const resetPassword = ({ email, code, password }) =>
+  api("/auth/reset-password", { method: "POST", body: { email, code, password } });
 
 export const getMe = () => api("/auth/me");
 export const getAdminStatus = () => api("/admin/ping");
