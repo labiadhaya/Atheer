@@ -22,6 +22,7 @@ app.get("/", (req, res) => res.json({ message: "API Imprimerie Atheer" }));
 app.use("/api", require("./routes/catalogue"));
 app.use("/api/auth", require("./routes/auth"));
 app.use("/api/admin", require("./routes/admin"));
+app.use("/api/commandes", require("./routes/commandes"));
 
 app.use((req, res) => res.status(404).json({ message: "Route introuvable." }));
 app.use((err, req, res, next) => {

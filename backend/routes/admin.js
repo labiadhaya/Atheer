@@ -7,6 +7,52 @@ const Service = require("../models/Service");
 const Category = require("../models/Category");
 const { authenticate, requireRole } = require("../middleware/auth");
 
+// Limite pour la connexion de l'administrateur
+const adminLoginLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  message: { message: "Trop de tentatives, réessayez dans quelques minutes." },
+});
+
+// POST /api/admin/login : connexion du gérant avec son e-mail et son mot de passe
+router.post("/login", adminLoginLimiter, async (req, res) => {
+  try {
+    const email = String(req.body?.email || "").trim().toLowerCase();
+    const password = String(req.body?.password || "");
+    if (!email || !password) {
+      return res.status(400).json({ message: "E-mail et mot de passe requis." });
+    }
+
+    const user = await User.findOne({ "contact.email": email, role: "gerant", actif: true });
+    const ok = user ? await bcrypt.compare(password, user.passwordHash).catch(() => false) : false;
+
+    // Même message dans tous les cas d'échec
+    if (!ok) return res.status(401).json({ message: "Identifiants incorrects." });
+
+    user.derniereConnexion = new Date();
+    await user.save();
+
+    // Session courte (1 h) pour le gérant, comme dans routes/auth.js
+    const token = jwt.sign({ id: user._id, role: user.role }, process.env.JWT_SECRET, {
+      expiresIn: "1h",
+    });
+
+    res.json({
+      token,
+      user: {
+        id: user._id,
+        login: user.login,
+        nom: user.nom,
+        role: user.role,
+        contact: user.contact,
+      },
+    });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: "Erreur serveur." });
+  }
+});
+
 // GET /api/admin/ping : réservée au gérant (sert à tester la protection)
 router.get("/ping", authenticate, requireRole("gerant"), (req, res) => {
   res.json({ message: "Bienvenue dans l'espace gérant." });

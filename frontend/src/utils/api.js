@@ -85,3 +85,11 @@ export const deleteAdminService = (id) =>
   api(`/admin/services/${encodeURIComponent(id)}`, { method: "DELETE" });
 export const updateAdminCategory = (slug, nom) =>
   api(`/admin/categories/${encodeURIComponent(slug)}`, { method: "PUT", body: { nom } });
+
+// Commandes du client
+// payload: { lignes: [{ serviceId, quantite }], note }
+export const createCommande = (payload) =>
+  api("/commandes", { method: "POST", body: payload });
+export const getMesCommandes = () => api("/commandes/mes");
+export const cancelCommande = (id) =>
+  api(`/commandes/${encodeURIComponent(id)}/annuler`, { method: "POST" });
